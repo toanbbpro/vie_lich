@@ -111,7 +111,7 @@ static void ensure_local_desktop_entry(const gchar* icon_path) {
 static void first_frame_cb(MyApplication* self, FlView* view) {
   GtkWidget* toplevel = gtk_widget_get_toplevel(GTK_WIDGET(view));
   g_autofree gchar* icon_path = resolve_app_icon_path();
-  if (icon_path && GTK_IS_WINDOW(toplevel)) {
+  if (GTK_IS_WINDOW(toplevel) && icon_path) {
     gtk_window_set_icon_from_file(GTK_WINDOW(toplevel), icon_path, nullptr);
   }
   if (!self->start_hidden) {
