@@ -11,6 +11,40 @@ class WindowsUpdateService {
 
   static const String _exeName = 'vie_lich.exe';
 
+  static const Set<String> _trustedAssetHosts = {
+    'github.com',
+    'objects.githubusercontent.com',
+    'release-assets.githubusercontent.com',
+  };
+
+  static bool _isTrustedGithubUrl(String url) {
+    final uri = Uri.tryParse(url);
+    return uri != null &&
+        uri.scheme == 'https' &&
+        _trustedAssetHosts.contains(uri.host.toLowerCase());
+  }
+
+  static Future<void> _verifySha256IfPresent(
+    String filePath,
+    String? expectedDigest,
+  ) async {
+    if (expectedDigest == null || !expectedDigest.startsWith('sha256:')) return;
+    final expectedHex = expectedDigest.substring(7).trim().toLowerCase();
+    final res = await Process.run('certutil', ['-hashfile', filePath, 'SHA256']);
+    if (res.exitCode != 0) {
+      throw Exception('Không thể kiểm tra SHA-256: ${res.stderr}');
+    }
+    final lines = res.stdout
+        .toString()
+        .split(RegExp(r'\r?\n'))
+        .map((l) => l.trim())
+        .where((l) => RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(l));
+    final actualHex = lines.isNotEmpty ? lines.first.toLowerCase() : '';
+    if (actualHex != expectedHex) {
+      throw Exception('Tệp cập nhật không khớp chữ ký SHA-256!');
+    }
+  }
+
   static String _formatVersion(String version, int build) {
     return version;
   }
@@ -78,16 +112,20 @@ class WindowsUpdateService {
       Map<String, dynamic>? asset;
       for (final a in assets) {
         final name = (a['name'] as String? ?? '').toLowerCase();
-        if (name.contains('windows') && name.endsWith('.zip')) {
+        final url = a['browser_download_url']?.toString() ?? '';
+        if (name.contains('windows') &&
+            name.endsWith('.zip') &&
+            _isTrustedGithubUrl(url)) {
           asset = a as Map<String, dynamic>;
           break;
         }
       }
       if (asset == null) {
-        throw Exception('Không có file .zip Windows trong release');
+        throw Exception('Không có file .zip Windows hợp lệ trong release');
       }
 
       final downloadUrl = asset['browser_download_url'] as String;
+      final expectedDigest = asset['digest']?.toString();
       final fileSize = asset['size'] as int? ?? 0;
 
       if (!context.mounted) return;
@@ -104,7 +142,11 @@ class WindowsUpdateService {
       if (ok != true) return;
       if (!context.mounted) return;
 
-      await _downloadAndInstall(context, downloadUrl);
+      await _downloadAndInstall(
+        context,
+        downloadUrl,
+        expectedDigest: expectedDigest,
+      );
     } catch (e) {
       debugPrint('❌ [WinUpd] Lỗi: $e');
       if (showNoUpdate && context.mounted) {
@@ -281,8 +323,9 @@ class WindowsUpdateService {
 
   static Future<void> _downloadAndInstall(
     BuildContext context,
-    String downloadUrl,
-  ) async {
+    String downloadUrl, {
+    String? expectedDigest,
+  }) async {
     final progress = ValueNotifier<double>(0);
 
     if (!context.mounted) return;
@@ -312,6 +355,8 @@ class WindowsUpdateService {
           if (total > 0) progress.value = (recv / total) * 0.7;
         },
       );
+
+      await _verifySha256IfPresent(zipPath, expectedDigest);
 
       debugPrint('📦 [WinUpd] Extracting...');
       final extractDir = Directory(extractPath);

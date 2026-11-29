@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:screen_retriever/screen_retriever.dart';
 import 'package:vie_lich/main.dart';
+import 'package:vie_lich/models/su_kien.dart';
+import 'package:vie_lich/services/ram_mung1_settings.dart';
+import 'package:vie_lich/services/schedule_writer.dart';
 import 'package:vie_lich/widgets/home_screen_widget_windows.dart';
 
 /// Mô phỏng đúng hành vi của plugin `screen_retriever_windows`:
@@ -211,6 +214,48 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('Tháng 08/2026'), findsOneWidget);
       expect(find.text('Giỗ Tổ Hùng Vương'), findsOneWidget);
+    });
+  });
+
+  group('ScheduleWriter Windows (v2.1.5 Rằm/Mùng 1 + sự kiện)', () {
+    test('Gộp đúng sự kiện người dùng và lịch Rằm/Mùng 1 trong horizon 7 ngày', () {
+      // 2026-02-17 dương lịch là Mùng 1 Tết Bính Ngọ (1/1 âm)
+      final now = DateTime(2026, 2, 15, 8, 0);
+      final horizon = now.add(const Duration(days: 7));
+      final sk = SuKien(
+        id: 'tet-1',
+        ten: 'Tết Nguyên Đán',
+        ngayAm: 1,
+        thangAm: 1,
+        baoTruoc: 0,
+        gioNhac: 9,
+        phutNhac: 0,
+      );
+      const ramCfg = RamMung1Config(
+        enabled: true,
+        before1Day: true,
+        beforeHour: 18,
+        beforeMinute: 0,
+        onDay: true,
+        onDayHour: 6,
+        onDayMinute: 0,
+      );
+
+      final events = ScheduleWriter.buildScheduledEvents(
+        suKienList: [sk],
+        ramConfig: ramCfg,
+        now: now,
+        horizon: horizon,
+      );
+
+      expect(events.map((e) => e['id']), contains('tet-1'));
+      expect(
+        events.any((e) => (e['id'] as String).startsWith('ram_mung1_1_1_')),
+        isTrue,
+      );
+      // Danh sách được sắp theo fireAt tăng dần (trước 1 ngày 18:00 < đúng ngày 06:00 < sự kiện 09:00)
+      expect(events.first['title'], contains('Ngày mai là Mùng 1'));
+      expect(events.last['id'], 'tet-1');
     });
   });
 }

@@ -48,9 +48,9 @@ class HomeScreenWidgetWindows extends StatelessWidget {
     try {
       final am = AmLichHelper.duongSangAm(now);
       if (am != null) {
-        lunarDay = am.getDay();
-        lunarMonth = am.getMonth();
-        lunarYear = am.getYear();
+        lunarDay = am.day;
+        lunarMonth = am.month;
+        lunarYear = am.year;
       }
     } catch (_) {}
 
@@ -365,8 +365,8 @@ class HomeScreenWidgetWindows extends StatelessWidget {
       try {
         final am = AmLichHelper.duongSangAm(date);
         if (am != null) {
-          lunarDay = am.getDay();
-          lunarMonth = am.getMonth();
+          lunarDay = am.day;
+          lunarMonth = am.month;
         }
       } catch (_) {}
 

@@ -5,6 +5,8 @@ import 'package:hive_ce/hive.dart';
 
 import '../models/su_kien.dart';
 import '../utils/am_lich_helper.dart';
+import 'ics_service.dart';
+import 'ram_mung1_settings.dart';
 
 /// Ghi schedule 7 ngày tới ra file JSON cho Go helper đọc.
 /// Helper sẽ tự bắn toast khi đến giờ — không cần app Flutter chạy.
@@ -30,30 +32,15 @@ class ScheduleWriter {
 
     try {
       final box = Hive.box<SuKien>('suKienBox');
-      final events = <Map<String, dynamic>>[];
+      final ramConfig = await RamMung1Settings.load();
       final now = DateTime.now();
       final horizon = now.add(const Duration(days: _horizonDays));
-
-      for (final sk in box.values) {
-        // Tính ngày dương của sự kiện
-        final fireAt = _computeFireTime(sk, now);
-        if (fireAt == null) continue;
-
-        // Chỉ giữ event trong 7 ngày tới
-        if (fireAt.isBefore(now)) continue;
-        if (fireAt.isAfter(horizon)) continue;
-
-        events.add({
-          'id': sk.id,
-          'title': 'Sắp đến: ${sk.ten}',
-          'body': _buildBody(sk, fireAt),
-          'fireAt': _toRfc3339(fireAt),
-        });
-      }
-
-      // Sort theo fireAt
-      events.sort((a, b) =>
-          (a['fireAt'] as String).compareTo(b['fireAt'] as String));
+      final events = buildScheduledEvents(
+        suKienList: box.values,
+        ramConfig: ramConfig,
+        now: now,
+        horizon: horizon,
+      );
 
       final schedule = {
         'version': 1,
@@ -79,6 +66,49 @@ class ScheduleWriter {
     }
   }
 
+  /// Tạo danh sách event trong khoảng (now, horizon], gồm sự kiện người dùng và Mùng 1 / Rằm.
+  static List<Map<String, dynamic>> buildScheduledEvents({
+    required Iterable<SuKien> suKienList,
+    required RamMung1Config ramConfig,
+    required DateTime now,
+    required DateTime horizon,
+  }) {
+    final events = <Map<String, dynamic>>[];
+
+    for (final sk in suKienList) {
+      final fireAt = _computeFireTime(sk, now);
+      if (fireAt == null || fireAt.isBefore(now) || fireAt.isAfter(horizon)) {
+        continue;
+      }
+      events.add({
+        'id': sk.id,
+        'title': 'Sắp đến: ${sk.ten}',
+        'body': _buildBody(sk, fireAt),
+        'fireAt': _toRfc3339(fireAt),
+      });
+    }
+
+    for (final moc in RamMung1Settings.tinhCacMocNhacTiepTheo(
+      ramConfig,
+      now,
+      soKy: 4,
+    )) {
+      if (moc.thoiGianBao.isAfter(horizon)) continue;
+      events.add({
+        'id':
+            'ram_mung1_${moc.ngayAm}_${moc.thangAm}_${moc.laThangNhuan ? 'n' : 't'}_${moc.laNhacTruoc ? 'pre' : 'day'}_${moc.ngaySuKienDuong.year}',
+        'title': moc.title,
+        'body': moc.body,
+        'fireAt': _toRfc3339(moc.thoiGianBao),
+      });
+    }
+
+    events.sort(
+      (a, b) => (a['fireAt'] as String).compareTo(b['fireAt'] as String),
+    );
+    return events;
+  }
+
   /// Xóa schedule khi user thoát hoàn toàn (không cần thiết, chỉ dùng khi uninstall)
   static Future<void> clear() async {
     final dir = _getAppDir();
@@ -96,17 +126,17 @@ class ScheduleWriter {
   /// Tính thời điểm báo thức (đã trừ baoTruoc) — giống logic trong NotificationService
   static DateTime? _computeFireTime(SuKien sk, DateTime now) {
     final amHienTai = AmLichHelper.duongSangAm(now);
-    final namAmHienTai = amHienTai?.getYear() ?? now.year;
+    final namAmHienTai = amHienTai?.year ?? now.year;
     final todayOnly = DateTime(now.year, now.month, now.day);
 
     int namAmTinhToan = sk.namAm ?? namAmHienTai;
     DateTime? ngayDuong =
-        AmLichHelper.amSangDuong(namAmTinhToan, sk.thangAm, sk.ngayAm);
+        IcsService.tinhNgayDuongTheoNamAm(namAmTinhToan, sk.thangAm, sk.ngayAm);
 
     if (sk.namAm == null && ngayDuong != null) {
       final dateOnly = DateTime(ngayDuong.year, ngayDuong.month, ngayDuong.day);
       if (dateOnly.isBefore(todayOnly)) {
-        ngayDuong = AmLichHelper.amSangDuong(
+        ngayDuong = IcsService.tinhNgayDuongTheoNamAm(
             namAmHienTai + 1, sk.thangAm, sk.ngayAm);
       }
     }

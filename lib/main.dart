@@ -27,6 +27,7 @@ import 'services/windows_update_service.dart';
 import 'services/notification_service.dart';
 import 'services/deep_link_service.dart';
 import 'services/schedule_writer.dart';
+import 'services/ics_service.dart';
 import 'services/auto_start_service.dart';
 import 'screens/lich_ngay_screen.dart';
 import 'screens/lich_thang_screen.dart';
@@ -1616,7 +1617,7 @@ class _WidgetWindowAppState extends State<WidgetWindowApp>
     final todayOnly = DateTime(now.year, now.month, now.day);
 
     final amHienTai = AmLichHelper.duongSangAm(now);
-    final int namAmHienTai = amHienTai != null ? amHienTai.getYear() : now.year;
+    final int namAmHienTai = amHienTai?.year ?? now.year;
 
     final dsDaChuyenDoi = <Map<String, dynamic>>[];
     final ngayCoSuKien = <int>[];
@@ -1624,12 +1625,12 @@ class _WidgetWindowAppState extends State<WidgetWindowApp>
     for (var sk in _events) {
       int namAmTinhToan = sk.namAm ?? namAmHienTai;
       DateTime? ngayDuong =
-          AmLichHelper.amSangDuong(namAmTinhToan, sk.thangAm, sk.ngayAm);
+          IcsService.tinhNgayDuongTheoNamAm(namAmTinhToan, sk.thangAm, sk.ngayAm);
 
       if (sk.namAm == null && ngayDuong != null) {
         final dateOnly = DateTime(ngayDuong.year, ngayDuong.month, ngayDuong.day);
         if (dateOnly.isBefore(todayOnly)) {
-          ngayDuong = AmLichHelper.amSangDuong(namAmHienTai + 1, sk.thangAm, sk.ngayAm);
+          ngayDuong = IcsService.tinhNgayDuongTheoNamAm(namAmHienTai + 1, sk.thangAm, sk.ngayAm);
         }
       }
 
