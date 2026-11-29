@@ -1051,10 +1051,8 @@ void on_tray_open_main_window(GtkMenuItem* item, gpointer user_data) {
   }
 }
 
-void on_tray_toggle_visible(GtkCheckMenuItem* item, gpointer user_data) {
-  if (g_state.updating_menu_ui) return;
-  g_state.visible = gtk_check_menu_item_get_active(item) == TRUE;
-  ensure_widget_window_created();
+void sync_widget_visibility() {
+  if (!g_state.widget_window) return;
   if (g_state.visible) {
     gtk_widget_show_all(g_state.widget_window);
     gtk_window_move(GTK_WINDOW(g_state.widget_window), g_state.pos_x,
@@ -1065,6 +1063,13 @@ void on_tray_toggle_visible(GtkCheckMenuItem* item, gpointer user_data) {
   } else {
     gtk_widget_hide(g_state.widget_window);
   }
+}
+
+void on_tray_toggle_visible(GtkCheckMenuItem* item, gpointer user_data) {
+  if (g_state.updating_menu_ui) return;
+  g_state.visible = gtk_check_menu_item_get_active(item) == TRUE;
+  ensure_widget_window_created();
+  sync_widget_visibility();
 
   if (g_state.channel) {
     g_autoptr(FlValue) args = fl_value_new_map();
@@ -1316,17 +1321,7 @@ void method_call_cb(FlMethodChannel* channel,
     ensure_tray_icon_created();
     sync_tray_menu_check_states();
     apply_widget_size_and_position(old_w, old_h);
-
-    if (g_state.visible) {
-      gtk_widget_show_all(g_state.widget_window);
-      gtk_window_move(GTK_WINDOW(g_state.widget_window), g_state.pos_x,
-                      g_state.pos_y);
-      gtk_window_set_keep_below(GTK_WINDOW(g_state.widget_window), TRUE);
-      gtk_window_stick(GTK_WINDOW(g_state.widget_window));
-      gtk_widget_queue_draw(g_state.widget_window);
-    } else {
-      gtk_widget_hide(g_state.widget_window);
-    }
+    sync_widget_visibility();
 
     g_autoptr(FlValue) res = fl_value_new_bool(true);
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(res));
@@ -1334,12 +1329,7 @@ void method_call_cb(FlMethodChannel* channel,
     parse_widget_data(args);
     ensure_widget_window_created();
     if (g_state.visible) {
-      gtk_widget_show_all(g_state.widget_window);
-      gtk_window_move(GTK_WINDOW(g_state.widget_window), g_state.pos_x,
-                      g_state.pos_y);
-      gtk_window_set_keep_below(GTK_WINDOW(g_state.widget_window), TRUE);
-      gtk_window_stick(GTK_WINDOW(g_state.widget_window));
-      gtk_widget_queue_draw(g_state.widget_window);
+      sync_widget_visibility();
     }
     g_autoptr(FlValue) res = fl_value_new_bool(true);
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(res));
@@ -1364,16 +1354,7 @@ void method_call_cb(FlMethodChannel* channel,
     }
     sync_tray_menu_check_states();
     ensure_widget_window_created();
-    if (g_state.visible) {
-      gtk_widget_show_all(g_state.widget_window);
-      gtk_window_move(GTK_WINDOW(g_state.widget_window), g_state.pos_x,
-                      g_state.pos_y);
-      gtk_window_set_keep_below(GTK_WINDOW(g_state.widget_window), TRUE);
-      gtk_window_stick(GTK_WINDOW(g_state.widget_window));
-      gtk_widget_queue_draw(g_state.widget_window);
-    } else {
-      gtk_widget_hide(g_state.widget_window);
-    }
+    sync_widget_visibility();
     g_autoptr(FlValue) res = fl_value_new_bool(true);
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(res));
   } else if (g_strcmp0(method, "setLocked") == 0) {
