@@ -9,6 +9,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:tray_manager/tray_manager.dart' hide Image;
@@ -118,8 +119,37 @@ Future<List<Map<String, dynamic>>> _readEvents() async =>
 Future<void> _writeEvents(List<Map<String, dynamic>> events) =>
     _writeJson(kEventsFile, events);
 
-void _forceExit() {
+/// Copy dữ liệu Hive từ Documents (bản cũ) sang %APPDATA%\vie_lich trên Windows
+/// để tránh OneDrive / Controlled Folder Access làm mất dữ liệu sau update.
+Future<void> migrateWindowsHiveBox({
+  required Directory legacyDir,
+  required Directory targetDir,
+  String boxFileName = 'sukienbox.hive',
+}) async {
+  if (!await targetDir.exists()) {
+    await targetDir.create(recursive: true);
+  }
+  final sep = Platform.pathSeparator;
+  final targetFile = File('${targetDir.path}$sep$boxFileName');
+  final targetLen = await targetFile.exists() ? await targetFile.length() : 0;
+  if (targetLen > 0) return;
+
+  final legacyFile = File('${legacyDir.path}$sep$boxFileName');
+  if (await legacyFile.exists() && await legacyFile.length() > 0) {
+    await legacyFile.copy(targetFile.path);
+    return;
+  }
+  final legacyCompacted = File('${legacyDir.path}$sep${boxFileName}c');
+  if (await legacyCompacted.exists() && await legacyCompacted.length() > 0) {
+    await legacyCompacted.copy(targetFile.path);
+  }
+}
+
+Future<void> _forceExit() async {
   debugPrint('👋 Force exit ngay...');
+  try {
+    await Hive.close();
+  } catch (_) {}
   try {
     Process.killPid(pid, ProcessSignal.sigterm);
   } catch (_) {
@@ -281,7 +311,25 @@ Future<void> main(List<String> args) async {
   }
 
   await initializeDateFormatting('vi', null);
-  await Hive.initFlutter();
+  if (Platform.isWindows) {
+    final winDataDir = _getDataDir();
+    if (winDataDir != null) {
+      try {
+        final legacyDir = await getApplicationDocumentsDirectory();
+        await migrateWindowsHiveBox(
+          legacyDir: legacyDir,
+          targetDir: Directory(winDataDir),
+        );
+      } catch (e) {
+        debugPrint('⚠️ Migrate Hive lỗi: $e');
+      }
+      await Hive.initFlutter(winDataDir);
+    } else {
+      await Hive.initFlutter();
+    }
+  } else {
+    await Hive.initFlutter();
+  }
 
   if (!Hive.isAdapterRegistered(0)) {
     Hive.registerAdapter(SuKienAdapter());

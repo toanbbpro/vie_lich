@@ -37,6 +37,7 @@ class SuKienProvider extends ChangeNotifier {
   /// Thêm sự kiện mới + lên lịch thông báo
   Future<void> themSuKien(SuKien suKien) async {
     await _box.put(suKien.id, suKien);
+    await _box.flush();
     await NotificationService.lenLichSuKien(suKien);
     _capNhatDanhSachNgayCoSuKien();
     notifyListeners();
@@ -47,6 +48,7 @@ class SuKienProvider extends ChangeNotifier {
   Future<void> xoaSuKien(String id) async {
     await NotificationService.huyLichSuKien(id);
     await _box.delete(id);
+    await _box.flush();
     _capNhatDanhSachNgayCoSuKien();
     notifyListeners();
     await WidgetService.capNhatWidget();
@@ -55,6 +57,7 @@ class SuKienProvider extends ChangeNotifier {
   /// Cập nhật sự kiện + lên lịch lại thông báo
   Future<void> capNhatSuKien(SuKien suKien) async {
     await _box.put(suKien.id, suKien);
+    await _box.flush();
     await NotificationService.lenLichSuKien(suKien);
     _capNhatDanhSachNgayCoSuKien();
     notifyListeners();

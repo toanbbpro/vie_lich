@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:screen_retriever/screen_retriever.dart';
@@ -256,6 +257,28 @@ void main() {
       // Danh sách được sắp theo fireAt tăng dần (trước 1 ngày 18:00 < đúng ngày 06:00 < sự kiện 09:00)
       expect(events.first['title'], contains('Ngày mai là Mùng 1'));
       expect(events.last['id'], 'tet-1');
+    });
+  });
+
+  group('migrateWindowsHiveBox', () {
+    test('Copy file từ Documents sang APPDATA khi đích chưa có hoặc 0 byte, không ghi đè dữ liệu mới', () async {
+      final root = await Directory.systemTemp.createTemp('vie_lich_hive_mig_');
+      addTearDown(() => root.delete(recursive: true));
+
+      final legacy = Directory('${root.path}${Platform.pathSeparator}docs')..createSync();
+      final target = Directory('${root.path}${Platform.pathSeparator}appdata');
+      final legacyFile = File('${legacy.path}${Platform.pathSeparator}sukienbox.hive')
+        ..writeAsBytesSync([1, 2, 3, 4]);
+
+      await migrateWindowsHiveBox(legacyDir: legacy, targetDir: target);
+      final targetFile = File('${target.path}${Platform.pathSeparator}sukienbox.hive');
+      expect(targetFile.readAsBytesSync(), [1, 2, 3, 4]);
+      expect(legacyFile.existsSync(), isTrue);
+
+      // Không ghi đè nếu target đã có dữ liệu mới
+      targetFile.writeAsBytesSync([9, 9, 9]);
+      await migrateWindowsHiveBox(legacyDir: legacy, targetDir: target);
+      expect(targetFile.readAsBytesSync(), [9, 9, 9]);
     });
   });
 }

@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:archive/archive_io.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:hive_ce/hive.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -397,7 +398,7 @@ class WindowsUpdateService {
           [
             '-NoProfile',
             '-Command',
-            'Start-Process cmd -ArgumentList \'/c "$batchPath" "$realSrc" "$appDir" "$_exeName"\' -Verb RunAs'
+            'Start-Process cmd -ArgumentList \'/c "$batchPath" "$realSrc" "$appDir" "$_exeName" "1"\' -Verb RunAs'
           ],
           mode: ProcessStartMode.detached,
           runInShell: true,
@@ -406,11 +407,16 @@ class WindowsUpdateService {
         // Chạy cmd bình thường
         await Process.start(
           'cmd',
-          ['/c', batchPath, realSrc, appDir, _exeName],
+          ['/c', batchPath, realSrc, appDir, _exeName, '0'],
           mode: ProcessStartMode.detached,
           runInShell: true,
         );
       }
+
+      // Flush & đóng Hive sạch trước khi exit để tránh cắt cụt file .hive khi update
+      try {
+        await Hive.close();
+      } catch (_) {}
 
       await Future.delayed(const Duration(milliseconds: 800));
       debugPrint('👋 [WinUpd] Exiting app for update');
@@ -487,6 +493,7 @@ title VIE Lich Update
 set "SRC=%~1"
 set "DST=%~2"
 set "EXE=%~3"
+set "NEEDS_ADMIN=%~4"
 
 echo Dang cho ung dung dong hoan toan...
 timeout /t 2 /nobreak >nul
@@ -521,8 +528,12 @@ if %ERRORLEVEL% GEQ 8 (
 )
 
 echo Dang khoi dong lai ung dung...
-:: Detach app hoan toan khoi cmd
-powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -FilePath '%DST%\%EXE%' -WorkingDirectory '%DST%'"
+:: Khi chay bang UAC Admin, mo qua explorer.exe de tra ve quyen/profile user thuong
+if "%NEEDS_ADMIN%"=="1" (
+    explorer.exe "%DST%\%EXE%"
+) else (
+    powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -FilePath '%DST%\%EXE%' -WorkingDirectory '%DST%'"
+)
 
 timeout /t 3 /nobreak >nul
 
