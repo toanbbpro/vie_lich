@@ -32,6 +32,7 @@ class DeepLinkService {
   static final _appLinks = AppLinks();
   static bool _isInitialized = false;
   static String? _lastHandledUri;
+  static VoidCallback? onActivateWindow;
 
   static const int _maxEncodedChars = 65536;
   static const int _maxDecodedBytes = 262144; // 256 KB
@@ -77,6 +78,7 @@ class DeepLinkService {
 
     // XỬ LÝ CHUYỂN TAB TỪ WIDGET
     if (uri.scheme == 'vielich' && uri.host == 'open') {
+      onActivateWindow?.call();
       final tab = uri.queryParameters['tab'];
       if (tab == 'day') {
         tabNotifier.value = 0; // Chuyển sang Lịch Ngày
@@ -90,6 +92,7 @@ class DeepLinkService {
 
     // XỬ LÝ CHIA SẺ LỊCH (Cũ)
     if (uri.scheme == 'vielich' && uri.host == 'share') {
+      onActivateWindow?.call();
       final data = uri.queryParameters['data'];
       if (data != null) {
         _xuLyDuLieuShare(data);

@@ -1,12 +1,57 @@
+#include <app_links/app_links_plugin_c_api.h>
 #include <flutter/dart_project.h>
 #include <flutter/flutter_view_controller.h>
 #include <windows.h>
 
+#include <string>
+
 #include "flutter_window.h"
 #include "utils.h"
 
+namespace {
+
+// Đăng ký protocol vielich:// ở HKCU (không cần Admin) và tự cập nhật khi đổi thư mục exe.
+void RegisterUrlScheme() {
+  wchar_t exePath[MAX_PATH] = {};
+  if (::GetModuleFileNameW(nullptr, exePath, MAX_PATH) == 0) {
+    return;
+  }
+
+  HKEY key = nullptr;
+  if (::RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\Classes\\vielich", 0,
+                        nullptr, 0, KEY_SET_VALUE, nullptr, &key,
+                        nullptr) == ERROR_SUCCESS) {
+    constexpr wchar_t kDesc[] = L"URL:VIE Lich Protocol";
+    constexpr wchar_t kEmpty[] = L"";
+    ::RegSetValueExW(key, nullptr, 0, REG_SZ,
+                     reinterpret_cast<const BYTE*>(kDesc), sizeof(kDesc));
+    ::RegSetValueExW(key, L"URL Protocol", 0, REG_SZ,
+                     reinterpret_cast<const BYTE*>(kEmpty), sizeof(kEmpty));
+    ::RegCloseKey(key);
+  }
+
+  if (::RegCreateKeyExW(HKEY_CURRENT_USER,
+                        L"Software\\Classes\\vielich\\shell\\open\\command", 0,
+                        nullptr, 0, KEY_SET_VALUE, nullptr, &key,
+                        nullptr) == ERROR_SUCCESS) {
+    std::wstring cmd = std::wstring(L"\"") + exePath + L"\" \"%1\"";
+    ::RegSetValueExW(key, nullptr, 0, REG_SZ,
+                     reinterpret_cast<const BYTE*>(cmd.c_str()),
+                     static_cast<DWORD>((cmd.size() + 1) * sizeof(wchar_t)));
+    ::RegCloseKey(key);
+  }
+}
+
+}  // namespace
+
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
+  // Nếu app đã chạy và được gọi bằng link vielich:// → chuyển link sang instance cũ rồi thoát
+  if (SendAppLinkToInstance()) {
+    return EXIT_SUCCESS;
+  }
+
+  RegisterUrlScheme();
   // Attach to console when present (e.g., 'flutter run') or create a
   // new console when running with a debugger.
   if (!::AttachConsole(ATTACH_PARENT_PROCESS) && ::IsDebuggerPresent()) {

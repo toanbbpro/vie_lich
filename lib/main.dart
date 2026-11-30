@@ -426,6 +426,9 @@ class _MainAppContentState extends State<_MainAppContent>
     if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
       windowManager.addListener(this);
     }
+    if (Platform.isWindows) {
+      DeepLinkService.onActivateWindow = _openMainWindow;
+    }
 
     _bootstrap();
     _kiemTraFlexibleUpdateDaTai();
@@ -542,6 +545,9 @@ class _MainAppContentState extends State<_MainAppContent>
   void dispose() {
     if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
       windowManager.removeListener(this);
+    }
+    if (Platform.isWindows) {
+      DeepLinkService.onActivateWindow = null;
     }
     WidgetsBinding.instance.removeObserver(this);
     _trayIcon?.dispose();
