@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../models/su_kien.dart';
 import '../providers/su_kien_provider.dart';
 import '../services/calendar_export.dart';
+import '../services/data_transfer_service.dart';
 import '../services/deep_link_service.dart';
 import '../services/notification_service.dart';
 import '../services/ram_mung1_settings.dart';
@@ -306,6 +307,21 @@ class _NhacSuKienScreenState extends State<NhacSuKienScreen> {
         .showSnackBar(SnackBar(content: Text('Đã xóa $soLuong lịch')));
   }
 
+  Future<void> _xuatVieLichDaChon(List<SuKien> dsGoc) async {
+    final dsChon = dsGoc.where((e) => _selectedIds.contains(e.id)).toList();
+    if (dsChon.isEmpty) return;
+    final ok = await DataTransferService.exportAndShare(dsChon);
+    if (ok && mounted) {
+      _tatCheDoChon();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+              'Đã xuất ${dsChon.length} sự kiện (kèm ảnh/video) ra file .vielich'),
+        ),
+      );
+    }
+  }
+
   Future<void> _xuatIcsDaChon(List<SuKien> dsGoc) async {
     final dsChon = dsGoc.where((e) => _selectedIds.contains(e.id)).toList();
     if (dsChon.isEmpty) return;
@@ -520,6 +536,13 @@ class _NhacSuKienScreenState extends State<NhacSuKienScreen> {
                           onPressed: _xoaCacSuKienDaChon),
                     IconButton(
                         iconSize: isTablet ? 32 : 24,
+                        icon: const Icon(Icons.perm_media_outlined),
+                        tooltip: 'Chia sẻ file kèm ảnh/video (.vielich)',
+                        onPressed: _selectedIds.isEmpty
+                            ? null
+                            : () => _xuatVieLichDaChon(dsGoc)),
+                    IconButton(
+                        iconSize: isTablet ? 32 : 24,
                         icon: const Icon(Icons.calendar_month_outlined),
                         tooltip: 'Xuất file lịch (.ics)',
                         onPressed: _selectedIds.isEmpty
@@ -538,6 +561,12 @@ class _NhacSuKienScreenState extends State<NhacSuKienScreen> {
                   title: const Text('Lịch cần nhắc'),
                   centerTitle: true,
                   actions: [
+                    IconButton(
+                        iconSize: isTablet ? 32 : 24,
+                        icon: const Icon(Icons.drive_folder_upload_outlined),
+                        tooltip: 'Nhập lịch nhắc (.vielich)',
+                        onPressed: () =>
+                            DataTransferService.hienDialogNhapVieLich(context)),
                     IconButton(
                         iconSize: isTablet ? 32 : 24,
                         icon: const Icon(Icons.qr_code_scanner),

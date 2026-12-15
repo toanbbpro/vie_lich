@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../models/su_kien.dart';
 import '../services/calendar_export.dart';
+import '../services/data_transfer_service.dart';
 
 class QrShareScreen extends StatelessWidget {
   final String qrData;
@@ -76,6 +77,27 @@ class QrShareScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
+                FilledButton.tonalIcon(
+                  onPressed: () async {
+                    final ok =
+                        await DataTransferService.exportAndShare(dsSuKien);
+                    if (ok && context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                              'Đã xuất file chia sẻ (.vielich) kèm ảnh/video'),
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.perm_media_outlined, size: 18),
+                  label: const Text(
+                      'Chia sẻ file kèm ảnh/video (.vielich)'),
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                ),
+                const SizedBox(height: 10),
                 OutlinedButton.icon(
                   onPressed: () async {
                     final ok = await CalendarExport.hienDialogXuatLich(
