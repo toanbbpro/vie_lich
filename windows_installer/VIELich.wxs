@@ -1,0 +1,58 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+      Name="VIE Lịch"
+      Manufacturer="ToanBB"
+      Version="$(var.Version)"
+      UpgradeCode="D7A8E3B1-4F2C-4A9E-9C12-8E4B7F1A2026"
+      Scope="perUser"
+      Compressed="yes">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="AppIcon" SourceFile="$(var.IconPath)" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/toanbbpro/vie_lich" />
+
+    <!-- Cài vào %LOCALAPPDATA%\Programs\VIE Lich để không cần UAC và giữ nguyên in-app auto-update -->
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="VIE Lich" />
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="AppMenuFolder" Name="VIE Lich" />
+    </StandardDirectory>
+
+    <Feature Id="MainFeature" Title="VIE Lịch" Level="1">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="AppShortcuts" />
+    </Feature>
+  </Package>
+
+  <Fragment>
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.SourceDir)\**" />
+    </ComponentGroup>
+
+    <Component Id="AppShortcuts" Guid="A3C91E04-7B52-4D1F-8E3A-1F9D2B4C2026" Directory="AppMenuFolder">
+      <Shortcut
+          Id="StartMenuShortcut"
+          Name="VIE Lịch"
+          Description="Ứng dụng xem lịch âm dương Việt Nam"
+          Icon="AppIcon"
+          Target="[INSTALLFOLDER]vie_lich.exe"
+          WorkingDirectory="INSTALLFOLDER" />
+      <RemoveFolder Id="RemoveAppMenuFolder" On="uninstall" />
+      <RegistryValue
+          Root="HKCU"
+          Key="Software\ToanBB\VIELich"
+          Name="installed"
+          Type="integer"
+          Value="1"
+          KeyPath="yes" />
+    </Component>
+  </Fragment>
+</Wix>

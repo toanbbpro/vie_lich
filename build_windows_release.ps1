@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$Version = "2.1.0"
 )
 
@@ -7,7 +7,7 @@ $ErrorActionPreference = "Stop"
 Write-Host "Building VIE Lich Windows v$Version..." -ForegroundColor Cyan
 
 # 1. Build Flutter release
-Write-Host "[1/5] Flutter build..." -ForegroundColor Yellow
+Write-Host "[1/6] Flutter build..." -ForegroundColor Yellow
 flutter clean
 if ($LASTEXITCODE -ne 0) { throw "flutter clean failed" }
 
@@ -18,7 +18,7 @@ flutter build windows --release
 if ($LASTEXITCODE -ne 0) { throw "flutter build windows failed" }
 
 # 2. Build Go helper
-Write-Host "[2/5] Building Go Helper..." -ForegroundColor Yellow
+Write-Host "[2/6] Building Go Helper..." -ForegroundColor Yellow
 $goBin = "$((go env GOPATH))\bin"
 if ((Test-Path $goBin) -and ($env:PATH -notlike "*$goBin*")) {
     $env:PATH = "$goBin;$env:PATH"
@@ -120,12 +120,12 @@ if ($LASTEXITCODE -ne 0) {
 Pop-Location
 
 # 3. Copy helper vao output
-Write-Host "[3/5] Copying helper to output..." -ForegroundColor Yellow
+Write-Host "[3/6] Copying helper to output..." -ForegroundColor Yellow
 $releaseDir = "build\windows\x64\runner\Release"
 Copy-Item "windows_helper\vie_lich_helper.exe" "$releaseDir\" -Force
 
 # 4. Prepare dist folder
-Write-Host "[4/5] Preparing dist folder..." -ForegroundColor Yellow
+Write-Host "[4/6] Preparing dist folder..." -ForegroundColor Yellow
 if (Test-Path dist) { Remove-Item dist -Recurse -Force }
 New-Item -ItemType Directory -Path dist | Out-Null
 
@@ -135,14 +135,37 @@ New-Item -ItemType Directory -Path $stagingDir | Out-Null
 
 Copy-Item -Path "$releaseDir\*" -Destination $stagingDir -Recurse -Force
 
-# 5. Zip folder staging
-Write-Host "[5/5] Zipping..." -ForegroundColor Yellow
+# 5. Zip folder staging (giu cho WindowsUpdateService auto-update trong app)
+Write-Host "[5/6] Zipping..." -ForegroundColor Yellow
 $zipPath = "dist\$folderName.zip"
 Compress-Archive -Path $stagingDir -DestinationPath $zipPath -Force
 
-# Xoa staging folder (chi giu zip)
+# 6. Dong goi MSI bang WiX Toolset v5 (cho winget / cai dat chuan Windows)
+Write-Host "[6/6] Building MSI installer..." -ForegroundColor Yellow
+$dotnetTools = "$env:USERPROFILE\.dotnet\tools"
+if ((Test-Path $dotnetTools) -and ($env:PATH -notlike "*$dotnetTools*")) {
+    $env:PATH = "$dotnetTools;$env:PATH"
+}
+if (-not (Get-Command wix -ErrorAction SilentlyContinue)) {
+    throw "Khong tim thay 'wix'. Cai bang: dotnet tool install --global wix --version 5.*"
+}
+
+$msiPath = "dist\VIE_Lich_v${Version}_x64.msi"
+$msiVersion = ($Version -replace '^v', '') -replace '[+-].*$', ''
+wix build "windows_installer\VIELich.wxs" `
+    -arch x64 `
+    -d "Version=$msiVersion" `
+    -d "SourceDir=$stagingDir" `
+    -d "IconPath=windows\runner\resources\app_icon.ico" `
+    -pdbtype none `
+    -o $msiPath
+if ($LASTEXITCODE -ne 0) { throw "wix build failed" }
+
+# Xoa staging folder (chi giu zip va msi)
 Remove-Item $stagingDir -Recurse -Force
 
-$sizeMB = [math]::Round((Get-Item $zipPath).Length / 1MB, 2)
-Write-Host "Done: $zipPath (${sizeMB} MB)" -ForegroundColor Green
-Write-Host "Upload file nay len GitHub Release" -ForegroundColor Yellow
+$zipSizeMB = [math]::Round((Get-Item $zipPath).Length / 1MB, 2)
+$msiSizeMB = [math]::Round((Get-Item $msiPath).Length / 1MB, 2)
+Write-Host "Done ZIP: $zipPath (${zipSizeMB} MB)" -ForegroundColor Green
+Write-Host "Done MSI: $msiPath (${msiSizeMB} MB)" -ForegroundColor Green
+Write-Host "Upload ca 2 file nay len GitHub Release" -ForegroundColor Yellow
