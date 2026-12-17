@@ -89,6 +89,29 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="vielich" />
             </intent-filter>
+
+            <!-- MỞ FILE .vielich TỪ TRÌNH QUẢN LÝ TỆP / ZALO / MESSENGER -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/vnd.vielich" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.vielich" />
+                <data android:pathPattern=".*\\..*\\.vielich" />
+                <data android:pathPattern=".*\\..*\\..*\\.vielich" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.vielich" />
+            </intent-filter>
         </activity>
 
         <!-- KHAI BÁO WIDGET -->

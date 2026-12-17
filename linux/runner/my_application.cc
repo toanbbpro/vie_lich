@@ -61,6 +61,14 @@ static gchar* resolve_app_icon_path() {
   return nullptr;
 }
 
+static void spawn_quiet(const gchar* const* argv) {
+  g_spawn_async(nullptr, const_cast<gchar**>(argv), nullptr,
+                static_cast<GSpawnFlags>(G_SPAWN_SEARCH_PATH |
+                                         G_SPAWN_STDOUT_TO_DEV_NULL |
+                                         G_SPAWN_STDERR_TO_DEV_NULL),
+                nullptr, nullptr, nullptr, nullptr);
+}
+
 static void ensure_local_desktop_entry(const gchar* icon_path) {
   if (!icon_path) return;
   g_autofree gchar* exe_path = resolve_executable_path();
@@ -89,22 +97,39 @@ static void ensure_local_desktop_entry(const gchar* icon_path) {
       exe_path, icon_path, APPLICATION_ID);
   g_file_set_contents(desktop_file, content, -1, nullptr);
 
-  // Đăng ký scheme vielich:// cho user hiện tại (không dùng /bin/sh)
-  const gchar* update_argv[] = {"update-desktop-database", apps_dir, nullptr};
-  g_spawn_async(nullptr, const_cast<gchar**>(update_argv), nullptr,
-                static_cast<GSpawnFlags>(G_SPAWN_SEARCH_PATH |
-                                         G_SPAWN_STDOUT_TO_DEV_NULL |
-                                         G_SPAWN_STDERR_TO_DEV_NULL),
-                nullptr, nullptr, nullptr, nullptr);
+  // Đăng ký định nghĩa MIME cho đuôi *.vielich
+  g_autofree gchar* mime_dir = g_build_filename(data_home, "mime", nullptr);
+  g_autofree gchar* mime_pkg_dir =
+      g_build_filename(mime_dir, "packages", nullptr);
+  g_mkdir_with_parents(mime_pkg_dir, 0755);
+  g_autofree gchar* mime_xml_file =
+      g_build_filename(mime_pkg_dir, "com-toanbb-vielich.xml", nullptr);
+  static const gchar* kMimeXml =
+      "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+      "<mime-info xmlns=\"http://www.freedesktop.org/standards/shared-mime-info\">\n"
+      "  <mime-type type=\"application/vnd.vielich\">\n"
+      "    <comment>VIE Lịch Package</comment>\n"
+      "    <glob pattern=\"*.vielich\"/>\n"
+      "  </mime-type>\n"
+      "</mime-info>\n";
+  g_file_set_contents(mime_xml_file, kMimeXml, -1, nullptr);
+
+  // Cập nhật desktop/mime database & đăng ký scheme + file .vielich (không dùng /bin/sh)
+  const gchar* update_desktop_argv[] = {"update-desktop-database", apps_dir,
+                                        nullptr};
+  spawn_quiet(update_desktop_argv);
+
+  const gchar* update_mime_argv[] = {"update-mime-database", mime_dir, nullptr};
+  spawn_quiet(update_mime_argv);
 
   g_autofree gchar* desktop_id = g_strdup_printf("%s.desktop", APPLICATION_ID);
-  const gchar* mime_argv[] = {"xdg-mime", "default", desktop_id,
-                              "x-scheme-handler/vielich", nullptr};
-  g_spawn_async(nullptr, const_cast<gchar**>(mime_argv), nullptr,
-                static_cast<GSpawnFlags>(G_SPAWN_SEARCH_PATH |
-                                         G_SPAWN_STDOUT_TO_DEV_NULL |
-                                         G_SPAWN_STDERR_TO_DEV_NULL),
-                nullptr, nullptr, nullptr, nullptr);
+  const gchar* scheme_argv[] = {"xdg-mime", "default", desktop_id,
+                                "x-scheme-handler/vielich", nullptr};
+  spawn_quiet(scheme_argv);
+
+  const gchar* file_mime_argv[] = {"xdg-mime", "default", desktop_id,
+                                   "application/vnd.vielich", nullptr};
+  spawn_quiet(file_mime_argv);
 }
 
 // Called when first Flutter frame received.

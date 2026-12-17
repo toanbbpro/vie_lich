@@ -6,6 +6,7 @@ import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vie_lich/models/su_kien.dart';
 import 'package:vie_lich/services/data_transfer_service.dart';
+import 'package:vie_lich/services/deep_link_service.dart';
 
 void main() {
   group('DataTransferService .vielich package with media', () {
@@ -167,6 +168,35 @@ void main() {
       expect(
         File('${tempRoot.path}/outside.png').existsSync(),
         isFalse,
+      );
+    });
+  });
+
+  group('DeepLinkService.resolveVieLichFilePath', () {
+    test('resolves file://, Windows drive, and plain .vielich paths only', () {
+      expect(
+        DeepLinkService.resolveVieLichFilePath(
+          Uri.parse('file:///tmp/nhac_lich.vielich'),
+        ),
+        endsWith('nhac_lich.vielich'),
+      );
+      expect(
+        DeepLinkService.resolveVieLichFilePath(
+          Uri.parse('C:/Users/Test/nhac_lich.vielich'),
+        ),
+        equalsIgnoringCase('C:/Users/Test/nhac_lich.vielich'),
+      );
+      expect(
+        DeepLinkService.resolveVieLichFilePath(
+          Uri.parse('file:///tmp/other.json'),
+        ),
+        isNull,
+      );
+      expect(
+        DeepLinkService.resolveVieLichFilePath(
+          Uri.parse('vielich://share?data=abc'),
+        ),
+        isNull,
       );
     });
   });

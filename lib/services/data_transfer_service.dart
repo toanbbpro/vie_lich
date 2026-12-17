@@ -302,6 +302,55 @@ class DataTransferService {
       }
 
       final bytes = await file.readAsBytes();
+      if (!context.mounted) return;
+      await hienDialogNhapTuBytes(context, bytes);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Không đọc được file .vielich hoặc file bị lỗi'),
+          ),
+        );
+      }
+    }
+  }
+
+  /// Đọc file từ đường dẫn cục bộ và hiển thị hộp thoại xác nhận nhập gói .vielich.
+  static Future<void> hienDialogNhapTuFile(
+    BuildContext context,
+    String filePath,
+  ) async {
+    try {
+      final file = File(filePath);
+      if (!await file.exists()) return;
+      if (await file.length() > maxPackageBytes) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('File vượt quá giới hạn 200 MB')),
+          );
+        }
+        return;
+      }
+      final bytes = await file.readAsBytes();
+      if (!context.mounted) return;
+      await hienDialogNhapTuBytes(context, bytes);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Không đọc được file .vielich hoặc file bị lỗi'),
+          ),
+        );
+      }
+    }
+  }
+
+  /// Xem trước, xác nhận và nhập đầy đủ sự kiện + media từ bytes gói .vielich (hoặc JSON cũ).
+  static Future<void> hienDialogNhapTuBytes(
+    BuildContext context,
+    Uint8List bytes,
+  ) async {
+    try {
       final preview = await previewPackageBytes(bytes);
       if (!context.mounted) return;
 

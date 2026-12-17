@@ -1,13 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show gzip;
+import 'dart:io' show File, Platform, gzip;
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
 import '../models/su_kien.dart';
 import '../providers/su_kien_provider.dart';
+import 'data_transfer_service.dart';
 import 'widget_service.dart';
 import '../main.dart';
 
@@ -53,6 +55,17 @@ class DeepLinkService {
           _xuLyUri(uri);
           break;
         }
+      } else if (arg.startsWith('file://') ||
+          arg.toLowerCase().endsWith('.vielich')) {
+        final uri = arg.startsWith('file://')
+            ? Uri.tryParse(arg)
+            : Uri.file(arg);
+        if (uri != null) {
+          _lastHandledUri = uri.toString();
+          debugPrint("📦 [DeepLink] Nhận file .vielich từ tham số khởi chạy: $uri");
+          _xuLyUri(uri);
+          break;
+        }
       }
     }
 
@@ -88,6 +101,17 @@ class DeepLinkService {
       return;
     }
 
+    // XỬ LÝ MỞ FILE .vielich TỪ HỆ ĐIỀU HÀNH (Android/iOS/macOS/Linux/Windows)
+    if (uri.scheme == 'content') {
+      _xuLyContentUri(uri);
+      return;
+    }
+    final localPath = resolveVieLichFilePath(uri);
+    if (localPath != null) {
+      _xuLyFileVieLich(localPath);
+      return;
+    }
+
     // XỬ LÝ CHIA SẺ LỊCH (Cũ)
     if (uri.scheme == 'vielich' && uri.host == 'share') {
       final data = uri.queryParameters['data'];
@@ -95,6 +119,69 @@ class DeepLinkService {
         _xuLyDuLieuShare(data);
       } else {
         debugPrint("⚠️ [DeepLink] Thiếu tham số data trong link!");
+      }
+    }
+  }
+
+  /// Trích xuất đường dẫn cục bộ nếu [uri] trỏ đến file `.vielich`.
+  static String? resolveVieLichFilePath(Uri uri) {
+    if (uri.scheme == 'file') {
+      try {
+        final path = uri.toFilePath();
+        return path.toLowerCase().endsWith('.vielich') ? path : null;
+      } catch (_) {
+        return null;
+      }
+    }
+    // Trên Windows, đường dẫn dạng C:\...\file.vielich khi parse thành Uri có scheme 1 ký tự
+    if (uri.scheme.length == 1) {
+      final raw = Uri.decodeFull(uri.toString());
+      return raw.toLowerCase().endsWith('.vielich') ? raw : null;
+    }
+    if (uri.scheme.isEmpty && uri.path.isNotEmpty) {
+      final raw = Uri.decodeFull(uri.path);
+      return raw.toLowerCase().endsWith('.vielich') ? raw : null;
+    }
+    return null;
+  }
+
+  static Future<BuildContext?> _doiUiSanSang() async {
+    for (int i = 0; i < 6; i++) {
+      final context = navigatorKey.currentContext;
+      if (context != null && context.mounted) return context;
+      await Future.delayed(const Duration(milliseconds: 500));
+    }
+    return null;
+  }
+
+  static Future<void> _xuLyFileVieLich(String filePath) async {
+    final context = await _doiUiSanSang();
+    if (context == null || !context.mounted) return;
+    await DataTransferService.hienDialogNhapTuFile(context, filePath);
+  }
+
+  static Future<void> _xuLyContentUri(Uri uri) async {
+    if (!Platform.isAndroid) return;
+    const channel = MethodChannel('com.toanbb.vie_lich/media_store');
+    String? tempPath;
+    try {
+      tempPath = await channel.invokeMethod<String>(
+        'copyContentUri',
+        {'uri': uri.toString()},
+      );
+      if (tempPath == null || tempPath.isEmpty) return;
+      final bytes = await File(tempPath).readAsBytes();
+      final context = await _doiUiSanSang();
+      if (context == null || !context.mounted) return;
+      await DataTransferService.hienDialogNhapTuBytes(context, bytes);
+    } catch (e) {
+      debugPrint('❌ [DeepLink] Lỗi đọc content URI: $e');
+    } finally {
+      if (tempPath != null) {
+        try {
+          final f = File(tempPath);
+          if (await f.exists()) await f.delete();
+        } catch (_) {}
       }
     }
   }

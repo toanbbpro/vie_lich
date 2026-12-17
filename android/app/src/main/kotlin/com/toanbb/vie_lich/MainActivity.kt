@@ -1,10 +1,12 @@
 package com.toanbb.vie_lich
 
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 
 class MainActivity : FlutterFragmentActivity() {
     private val CHANNEL = "com.toanbb.vie_lich/media_store"
@@ -43,6 +45,45 @@ class MainActivity : FlutterFragmentActivity() {
                 "existsSound" -> {
                     val exists = MediaStoreHelper.existsInMediaStore(this)
                     result.success(exists)
+                }
+                "copyContentUri" -> {
+                    val uriStr = call.argument<String>("uri")
+                    if (uriStr.isNullOrBlank()) {
+                        result.error("INVALID_ARGS", "uri is null", null)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        val parsed = Uri.parse(uriStr)
+                        if (parsed.scheme != "content") {
+                            result.error("INVALID_SCHEME", "Only content:// URI is supported", null)
+                            return@setMethodCallHandler
+                        }
+                        val outFile = File(cacheDir, "import_${System.currentTimeMillis()}.vielich")
+                        val maxBytes = 200L * 1024L * 1024L
+                        var total = 0L
+                        contentResolver.openInputStream(parsed)?.use { input ->
+                            outFile.outputStream().use { output ->
+                                val buf = ByteArray(64 * 1024)
+                                while (true) {
+                                    val n = input.read(buf)
+                                    if (n <= 0) break
+                                    total += n
+                                    if (total > maxBytes) {
+                                        outFile.delete()
+                                        result.error("FILE_TOO_LARGE", "File exceeds 200 MB", null)
+                                        return@setMethodCallHandler
+                                    }
+                                    output.write(buf, 0, n)
+                                }
+                            }
+                        } ?: run {
+                            result.error("READ_FAILED", "Cannot open content URI", null)
+                            return@setMethodCallHandler
+                        }
+                        result.success(outFile.absolutePath)
+                    } catch (e: Exception) {
+                        result.error("COPY_FAILED", e.message, null)
+                    }
                 }
                 else -> result.notImplemented()
             }
