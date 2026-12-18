@@ -1,7 +1,7 @@
 name: vie_lich
 description: App lịch Việt cho người Việt
 publish_to: 'none'
-version: 2.1.5+29
+version: 2.1.6+30
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -61,7 +61,6 @@ dependencies:
   app_links: ^7.2.1
   uuid: ^3.0.7
   in_app_update: ^5.0.0
-  
   # Desktop
   desktop_multi_window: ^0.3.1
   screen_retriever: ^0.2.0

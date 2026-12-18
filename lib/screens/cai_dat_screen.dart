@@ -17,6 +17,7 @@ import '../providers/theme_provider.dart';
 import '../services/app_update_service.dart';
 import '../services/backup_service.dart';
 import '../services/calendar_export.dart';
+import '../services/data_transfer_service.dart';
 import '../services/github_update_service.dart';
 import '../services/windows_update_service.dart';
 import '../services/ics_service.dart';
@@ -433,59 +434,100 @@ class _CaiDatScreenState extends State<CaiDatScreen> {
     }
   }
 
+  Future<void> _xuatGoiVieLich() async {
+    final provider = Provider.of<SuKienProvider>(context, listen: false);
+    if (provider.danhSachSuKien.isEmpty) {
+      _thongBao('Chưa có sự kiện nào để xuất');
+      return;
+    }
+    final ok = await DataTransferService.exportAndShare(
+      provider.danhSachSuKien,
+      fileName: 'vie_lich_nhac_lich.vielich',
+    );
+    if (ok && mounted) {
+      _thongBao('Đã xuất gói lịch nhắc (.vielich) kèm media');
+    }
+  }
+
   void _hienThiDialogSaoLuuKhoiPhuc() {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Sao lưu & Xuất/Nhập Lịch'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading:
-                  const Icon(Icons.cloud_upload_outlined, color: Colors.blue),
-              title: const Text('Sao lưu toàn bộ (.json)'),
-              subtitle: const Text('Lưu sự kiện & cấu hình ứng dụng'),
-              onTap: () {
-                Navigator.pop(ctx);
-                _saoLuuDuLieu();
-              },
-            ),
-            const Divider(height: 1),
-            ListTile(
-              leading: const Icon(Icons.cloud_download_outlined,
-                  color: Colors.green),
-              title: const Text('Khôi phục bản sao lưu (.json)'),
-              subtitle: const Text('Nhập dữ liệu từ file sao lưu VIE Lịch'),
-              onTap: () {
-                Navigator.pop(ctx);
-                _khoiPhucDuLieu();
-              },
-            ),
-            const Divider(height: 1),
-            ListTile(
-              leading: const Icon(Icons.calendar_month_outlined,
-                  color: Colors.deepOrange),
-              title: const Text('Xuất sang lịch chuẩn (.ics)'),
-              subtitle:
-                  const Text('Dùng cho Google/Apple Calendar (1–10 năm)'),
-              onTap: () {
-                Navigator.pop(ctx);
-                _xuatTatCaIcs();
-              },
-            ),
-            const Divider(height: 1),
-            ListTile(
-              leading:
-                  const Icon(Icons.file_open_outlined, color: Colors.purple),
-              title: const Text('Nhập lịch từ file (.ics)'),
-              subtitle: const Text('Tự động quy đổi sự kiện sang Âm lịch'),
-              onTap: () {
-                Navigator.pop(ctx);
-                _nhapTuFileIcs();
-              },
-            ),
-          ],
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.inventory_2_outlined,
+                    color: Colors.teal),
+                title: const Text('Xuất lịch nhắc kèm media (.vielich)'),
+                subtitle: const Text(
+                    'Chia sẻ toàn bộ sự kiện & ảnh/video sang máy khác'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _xuatGoiVieLich();
+                },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.drive_folder_upload_outlined,
+                    color: Colors.indigo),
+                title: const Text('Nhập lịch nhắc cũ (.vielich)'),
+                subtitle: const Text(
+                    'Khôi phục sự kiện & ảnh/video từ file .vielich / bản cũ'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  DataTransferService.hienDialogNhapVieLich(context);
+                },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.cloud_upload_outlined,
+                    color: Colors.blue),
+                title: const Text('Sao lưu toàn bộ (.json)'),
+                subtitle: const Text('Lưu sự kiện & cấu hình ứng dụng'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _saoLuuDuLieu();
+                },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.cloud_download_outlined,
+                    color: Colors.green),
+                title: const Text('Khôi phục bản sao lưu (.json)'),
+                subtitle: const Text('Nhập dữ liệu từ file sao lưu VIE Lịch'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _khoiPhucDuLieu();
+                },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.calendar_month_outlined,
+                    color: Colors.deepOrange),
+                title: const Text('Xuất sang lịch chuẩn (.ics)'),
+                subtitle:
+                    const Text('Dùng cho Google/Apple Calendar (1–10 năm)'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _xuatTatCaIcs();
+                },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading:
+                    const Icon(Icons.file_open_outlined, color: Colors.purple),
+                title: const Text('Nhập lịch từ file (.ics)'),
+                subtitle: const Text('Tự động quy đổi sự kiện sang Âm lịch'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _nhapTuFileIcs();
+                },
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(

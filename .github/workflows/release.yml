@@ -143,6 +143,7 @@ jobs:
           mkdir -p "$PKG_DIR/opt/vie_lich"
           mkdir -p "$PKG_DIR/usr/bin"
           mkdir -p "$PKG_DIR/usr/share/applications"
+          mkdir -p "$PKG_DIR/usr/share/mime/packages"
           mkdir -p "$PKG_DIR/usr/share/icons/hicolor/256x256/apps"
 
           # 1. Copy Flutter Linux bundle vào /opt/vie_lich
@@ -171,6 +172,17 @@ jobs:
           StartupWMClass=com.toanbb.vie_lich
           EOF
 
+          # 4b. Đăng ký MIME cho file .vielich toàn hệ thống
+          cat << 'EOF' > "$PKG_DIR/usr/share/mime/packages/com-toanbb-vielich.xml"
+          <?xml version="1.0" encoding="UTF-8"?>
+          <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+            <mime-type type="application/vnd.vielich">
+              <comment>VIE Lịch Package</comment>
+              <glob pattern="*.vielich"/>
+            </mime-type>
+          </mime-info>
+          EOF
+
           # 5. Tạo DEBIAN/control tự động cài đặt toàn bộ thư viện phụ thuộc + policykit-1 (pkexec)
           INSTALLED_SIZE=$(du -sk "$PKG_DIR/opt" "$PKG_DIR/usr" | awk '{s+=$1} END {print s}')
           cat << EOF > "$PKG_DIR/DEBIAN/control"
@@ -197,8 +209,12 @@ jobs:
           if command -v update-desktop-database >/dev/null 2>&1; then
             update-desktop-database -q /usr/share/applications || true
           fi
+          if command -v update-mime-database >/dev/null 2>&1; then
+            update-mime-database /usr/share/mime || true
+          fi
           if command -v xdg-mime >/dev/null 2>&1; then
             xdg-mime default com.toanbb.vie_lich.desktop x-scheme-handler/vielich || true
+            xdg-mime default com.toanbb.vie_lich.desktop application/vnd.vielich || true
           fi
           if command -v gtk-update-icon-cache >/dev/null 2>&1; then
             gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true

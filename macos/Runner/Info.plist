@@ -42,5 +42,50 @@
 			</array>
 		</dict>
 	</array>
+	<!-- ĐĂNG KÝ ĐỊNH DẠNG FILE .vielich -->
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>vielich</string>
+			</array>
+			<key>CFBundleTypeName</key>
+			<string>VIE Lịch Package</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.toanbb.vielich.package</string>
+			</array>
+		</dict>
+	</array>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+				<string>public.zip-archive</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>VIE Lịch Package</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.toanbb.vielich.package</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>vielich</string>
+				</array>
+				<key>public.mime-type</key>
+				<array>
+					<string>application/vnd.vielich</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 </dict>
 </plist>
