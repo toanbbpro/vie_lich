@@ -1,4 +1,4 @@
-﻿param(
+param(
     [string]$Version = "2.1.0"
 )
 
@@ -154,11 +154,14 @@ $msiPath = "dist\VIE_Lich_v${Version}_x64.msi"
 $msiVersion = ($Version -replace '^v', '') -replace '[+-].*$', ''
 $absSourceDir = (Resolve-Path $stagingDir).Path
 $absIconPath = (Resolve-Path "windows\runner\resources\app_icon.ico").Path
+$absLicensePath = (Resolve-Path "windows_installer\license.rtf").Path
 wix build "windows_installer\VIELich.wxs" `
+    -ext WixToolset.UI.wixext `
     -arch x64 `
     -d "Version=$msiVersion" `
     -d "SourceDir=$absSourceDir" `
     -d "IconPath=$absIconPath" `
+    -d "LicensePath=$absLicensePath" `
     -pdbtype none `
     -o $msiPath
 if ($LASTEXITCODE -ne 0) { throw "wix build failed" }

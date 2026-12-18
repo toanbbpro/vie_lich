@@ -1,9 +1,11 @@
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
   <Package
       Name="VIE Lịch"
       Manufacturer="ToanBB"
       Version="$(var.Version)"
       UpgradeCode="D7A8E3B1-4F2C-4A9E-9C12-8E4B7F1A2026"
+      Codepage="65001"
       Scope="perUser"
       Compressed="yes">
 
@@ -14,6 +16,9 @@
     <Icon Id="AppIcon" SourceFile="$(var.IconPath)" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon" />
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/toanbbpro/vie_lich" />
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.LicensePath)" />
+    <ui:WixUI Id="WixUI_InstallDir" />
 
     <!-- Cài vào %LOCALAPPDATA%\Programs\VIE Lich để không cần UAC và giữ nguyên in-app auto-update -->
     <StandardDirectory Id="LocalAppDataFolder">
