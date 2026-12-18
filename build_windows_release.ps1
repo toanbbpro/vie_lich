@@ -152,11 +152,13 @@ if (-not (Get-Command wix -ErrorAction SilentlyContinue)) {
 
 $msiPath = "dist\VIE_Lich_v${Version}_x64.msi"
 $msiVersion = ($Version -replace '^v', '') -replace '[+-].*$', ''
+$absSourceDir = (Resolve-Path $stagingDir).Path
+$absIconPath = (Resolve-Path "windows\runner\resources\app_icon.ico").Path
 wix build "windows_installer\VIELich.wxs" `
     -arch x64 `
     -d "Version=$msiVersion" `
-    -d "SourceDir=$stagingDir" `
-    -d "IconPath=windows\runner\resources\app_icon.ico" `
+    -d "SourceDir=$absSourceDir" `
+    -d "IconPath=$absIconPath" `
     -pdbtype none `
     -o $msiPath
 if ($LASTEXITCODE -ne 0) { throw "wix build failed" }
