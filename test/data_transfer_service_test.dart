@@ -199,5 +199,24 @@ void main() {
         isNull,
       );
     });
+
+    test('resolves Windows file:/// URIs including percent-encoded UTF-8 paths',
+        () {
+      expect(
+        DeepLinkService.resolveVieLichFilePath(
+          Uri.parse('file:///C:/Users/Test/vielich_3_su_kien.vielich'),
+        ),
+        endsWith('vielich_3_su_kien.vielich'),
+      );
+      final decoded = DeepLinkService.resolveVieLichFilePath(
+        Uri.parse(
+          'file:///C:/Users/Test/T%E1%BA%A3i%20xu%E1%BB%91ng/l%E1%BB%8Bch%20%231%20100%25.vielich',
+        ),
+      );
+      expect(decoded, isNotNull);
+      expect(decoded, contains('Tải xuống'));
+      expect(decoded, contains('lịch #1 100%'));
+      expect(decoded, endsWith('.vielich'));
+    });
   });
 }
