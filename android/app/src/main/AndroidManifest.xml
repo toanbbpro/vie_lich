@@ -141,6 +141,20 @@
                 android:resource="@xml/widget_info_4x2" />
         </receiver>
 
+        <!-- LIVE WALLPAPER: Tờ lịch bóc tường -->
+        <service
+            android:name=".CalendarWallpaperService"
+            android:exported="true"
+            android:label="@string/wallpaper_label"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/calendar_wallpaper" />
+        </service>
+
         <!-- FileProvider cho phép chia sẻ file âm thanh -->
         <provider
             android:name="androidx.core.content.FileProvider"

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_label">VIE Lịch — Lịch bóc tường</string>
+    <string name="wallpaper_description">Tờ lịch âm dương bóc tường Việt Nam, tự động xé sang ngày mới sau 00:00.</string>
+</resources>

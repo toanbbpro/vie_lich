@@ -1,5 +1,8 @@
 package com.toanbb.vie_lich
 
+import android.app.WallpaperManager
+import android.content.ComponentName
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
@@ -10,6 +13,7 @@ import java.io.File
 
 class MainActivity : FlutterFragmentActivity() {
     private val CHANNEL = "com.toanbb.vie_lich/media_store"
+    private val WALLPAPER_CHANNEL = "com.toanbb.vie_lich/wallpaper"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // 👇 Gọi TRƯỚC super.onCreate() theo khuyến nghị của Android
@@ -84,6 +88,41 @@ class MainActivity : FlutterFragmentActivity() {
                     } catch (e: Exception) {
                         result.error("COPY_FAILED", e.message, null)
                     }
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            WALLPAPER_CHANNEL
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "openLiveWallpaperPicker" -> {
+                    try {
+                        val intent = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).apply {
+                            putExtra(
+                                WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+                                ComponentName(this@MainActivity, CalendarWallpaperService::class.java)
+                            )
+                        }
+                        startActivity(intent)
+                        result.success(true)
+                    } catch (_: Exception) {
+                        try {
+                            startActivity(Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER))
+                            result.success(true)
+                        } catch (_: Exception) {
+                            result.success(false)
+                        }
+                    }
+                }
+                "notifyConfigChanged" -> {
+                    val intent = Intent(CalendarWallpaperService.ACTION_CONFIG_CHANGED).apply {
+                        setPackage(packageName)
+                    }
+                    sendBroadcast(intent)
+                    result.success(true)
                 }
                 else -> result.notImplemented()
             }
