@@ -7,7 +7,7 @@ import android.media.Ringtone
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Bundle
-import androidx.activity.enableEdgeToEdge
+import androidx.core.view.WindowCompat
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -19,9 +19,17 @@ class MainActivity : FlutterFragmentActivity() {
     private var previewRingtone: Ringtone? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // 👇 Gọi TRƯỚC super.onCreate() theo khuyến nghị của Android
-        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // Bật tràn viền qua WindowCompat thay vì enableEdgeToEdge() để tránh
+        // kéo theo các lớp EdgeToEdgeApi23..29 gọi setStatusBarColor/setNavigationBarColor
+        // bị Google Play cảnh báo lỗi thời trên Android 15+.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+    }
+
+    override fun onDestroy() {
+        previewRingtone?.stop()
+        previewRingtone = null
+        super.onDestroy()
     }
 
     override fun onDestroy() {
