@@ -234,14 +234,20 @@ class _CaiDatScreenState extends State<CaiDatScreen> {
 
   Future<void> _dungAmHeThong() async {
     await _dungAudio();
-    await SoundSettings.setType(SoundType.system);
+    final daChonSan = _soundType == SoundType.system;
 
-    final box = Hive.box<SuKien>('suKienBox');
-    await NotificationService.khoiPhucSauDoiAm(box.values.toList());
+    if (!daChonSan) {
+      await SoundSettings.setType(SoundType.system);
 
-    if (!mounted) return;
-    setState(() => _soundType = SoundType.system);
-    _thongBao('Đã chuyển sang âm hệ thống');
+      final box = Hive.box<SuKien>('suKienBox');
+      await NotificationService.khoiPhucSauDoiAm(box.values.toList());
+
+      if (!mounted) return;
+      setState(() => _soundType = SoundType.system);
+      _thongBao('Đã chuyển sang âm hệ thống');
+    }
+
+    await SoundSettings.playSystemPreview();
   }
 
   Future<void> _xinQuyenThongBao() async {
@@ -827,9 +833,7 @@ class _CaiDatScreenState extends State<CaiDatScreen> {
                           groupValue: _soundType,
                           onChanged: (v) {
                             if (v == SoundType.system) {
-                              if (_soundType != SoundType.system) {
-                                _dungAmHeThong();
-                              }
+                              _dungAmHeThong();
                             } else if (v == SoundType.custom) {
                               _xuLyChonAmTuChinh();
                             }
@@ -839,11 +843,7 @@ class _CaiDatScreenState extends State<CaiDatScreen> {
                               _AmHeThongTile(
                                   theme: theme,
                                   laChon: _soundType == SoundType.system,
-                                  onTap: () {
-                                    if (_soundType != SoundType.system) {
-                                      _dungAmHeThong();
-                                    }
-                                  }),
+                                  onTap: _dungAmHeThong),
                               const Divider(
                                   height: 1, indent: 16, endIndent: 16),
                               _OCaiDatAmTuChinh(
