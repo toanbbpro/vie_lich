@@ -62,14 +62,14 @@ jobs:
           ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
         run: |
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n' | base64 --decode > android/app/upload-keystore.jks
+            python3 -c 'import base64, os, pathlib; data = base64.b64decode("".join(os.environ["ANDROID_KEYSTORE_BASE64"].split())); pathlib.Path("android/app/upload-keystore.jks").write_bytes(data)'
             cat <<EOF > android/key.properties
           storePassword=$ANDROID_STORE_PASSWORD
           keyPassword=$ANDROID_KEY_PASSWORD
           keyAlias=$ANDROID_KEY_ALIAS
           storeFile=upload-keystore.jks
           EOF
-            echo "✅ Đã nạp Android release keystore từ GitHub Secrets"
+            echo "✅ Đã nạp Android release keystore từ GitHub Secrets ($(wc -c < android/app/upload-keystore.jks) bytes)"
           else
             echo "⚠️ Chưa cấu hình ANDROID_KEYSTORE_BASE64 trong Secrets, sẽ ký bằng debug key"
           fi
