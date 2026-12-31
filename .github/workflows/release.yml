@@ -16,10 +16,10 @@ permissions:
 
 jobs:
   # ============================================================================
-  # 1. ANDROID APK (No Store - Hỗ trợ tự động cập nhật từ GitHub)
+  # 1. ANDROID APK (No Store) & AAB (Google Play Store)
   # ============================================================================
   build-android:
-    name: Build Android APK
+    name: Build Android APK & AAB
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source code
@@ -62,7 +62,7 @@ jobs:
           ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
         run: |
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+            echo "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n' | base64 --decode > android/app/upload-keystore.jks
             cat <<EOF > android/key.properties
           storePassword=$ANDROID_STORE_PASSWORD
           keyPassword=$ANDROID_KEY_PASSWORD
@@ -74,17 +74,21 @@ jobs:
             echo "⚠️ Chưa cấu hình ANDROID_KEYSTORE_BASE64 trong Secrets, sẽ ký bằng debug key"
           fi
 
-      - name: Build APK (No Store)
+      - name: Build APK (No Store) & AAB (Play Store)
         run: |
           flutter pub get
           flutter build apk --release --dart-define=PLAY_STORE=false
           cp build/app/outputs/flutter-apk/app-release.apk "vie_lich-${{ steps.tag.outputs.TAG }}.apk"
+          flutter build appbundle --release --dart-define=PLAY_STORE=true
+          cp build/app/outputs/bundle/release/app-release.aab "vie_lich-${{ steps.tag.outputs.TAG }}.aab"
 
-      - name: Upload APK Artifact
+      - name: Upload Android Artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: android-apk
-          path: vie_lich-${{ steps.tag.outputs.TAG }}.apk
+          name: android-artifacts
+          path: |
+            vie_lich-${{ steps.tag.outputs.TAG }}.apk
+            vie_lich-${{ steps.tag.outputs.TAG }}.aab
 
   # ============================================================================
   # 2. LINUX DEB (Tự cài thư viện phụ thuộc + hỗ trợ pkexec auto-update)
@@ -375,6 +379,7 @@ jobs:
           fail_on_unmatched_files: true
           files: |
             release_assets/vie_lich-${{ steps.tag.outputs.TAG }}.apk
+            release_assets/vie_lich-${{ steps.tag.outputs.TAG }}.aab
             release_assets/vie_lich-${{ steps.tag.outputs.TAG }}.ipa
             release_assets/VIE_Lich_${{ steps.tag.outputs.TAG }}.dmg
             release_assets/VIE_Lich_${{ steps.tag.outputs.TAG }}_macos.zip
