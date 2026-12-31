@@ -23,6 +23,7 @@ import '../services/windows_update_service.dart';
 import '../services/ics_service.dart';
 import '../services/notification_service.dart';
 import '../services/sound_settings.dart';
+import 'wallpaper_setting_screen.dart';
 
 class CaiDatScreen extends StatefulWidget {
   const CaiDatScreen({super.key});
@@ -891,37 +892,70 @@ class _CaiDatScreenState extends State<CaiDatScreen> {
                 _SectionCard(
                   title: 'Giao diện',
                   topPadding: 20,
-                  child: Consumer<ThemeProvider>(
-                    builder: (context, themeProvider, _) {
-                      return ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: Colors.orange.shade50,
-                          child: const Icon(Icons.palette_outlined,
-                              color: Colors.orange),
-                        ),
-                        title: const Text('Giao diện sáng tối',
+                  child: Column(
+                    children: [
+                      Consumer<ThemeProvider>(
+                        builder: (context, themeProvider, _) {
+                          return ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor: Colors.orange.shade50,
+                              child: const Icon(Icons.palette_outlined,
+                                  color: Colors.orange),
+                            ),
+                            title: const Text('Giao diện sáng tối',
+                                style: TextStyle(
+                                    fontWeight: FontWeight.w500, fontSize: 15)),
+                            trailing: DropdownButton<ThemeMode>(
+                              value: themeProvider.themeMode,
+                              underline: const SizedBox(),
+                              onChanged: (mode) {
+                                if (mode != null) {
+                                  themeProvider.setThemeMode(mode);
+                                }
+                              },
+                              items: const [
+                                DropdownMenuItem(
+                                    value: ThemeMode.light,
+                                    child: Text('Sáng')),
+                                DropdownMenuItem(
+                                    value: ThemeMode.dark, child: Text('Tối')),
+                                DropdownMenuItem(
+                                    value: ThemeMode.system,
+                                    child: Text('Theo thiết bị')),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                      if (Platform.isAndroid) ...[
+                        const Divider(height: 1, indent: 16, endIndent: 16),
+                        ListTile(
+                          leading: CircleAvatar(
+                            backgroundColor: Colors.amber.shade50,
+                            child: const Icon(Icons.wallpaper_outlined,
+                                color: Colors.brown),
+                          ),
+                          title: const Text(
+                            'Hình nền động Lịch bóc tường',
                             style: TextStyle(
-                                fontWeight: FontWeight.w500, fontSize: 15)),
-                        trailing: DropdownButton<ThemeMode>(
-                          value: themeProvider.themeMode,
-                          underline: const SizedBox(),
-                          onChanged: (mode) {
-                            if (mode != null) {
-                              themeProvider.setThemeMode(mode);
-                            }
+                                fontWeight: FontWeight.w500, fontSize: 15),
+                          ),
+                          subtitle: const Text(
+                            'Tờ lịch âm dương bóc mỗi ngày trên màn hình khóa & chính',
+                            style: TextStyle(fontSize: 12),
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const WallpaperSettingScreen(),
+                              ),
+                            );
                           },
-                          items: const [
-                            DropdownMenuItem(
-                                value: ThemeMode.light, child: Text('Sáng')),
-                            DropdownMenuItem(
-                                value: ThemeMode.dark, child: Text('Tối')),
-                            DropdownMenuItem(
-                                value: ThemeMode.system,
-                                child: Text('Theo thiết bị')),
-                          ],
                         ),
-                      );
-                    },
+                      ],
+                    ],
                   ),
                 ),
                 const SizedBox(height: 12),

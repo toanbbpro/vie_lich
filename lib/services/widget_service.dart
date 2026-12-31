@@ -14,6 +14,7 @@ import '../models/su_kien.dart';
 import '../utils/am_lich_helper.dart';
 import '../utils/app_constants.dart';
 import 'linux_desktop_widget_service.dart';
+import 'wallpaper_service.dart';
 
 class WidgetService {
   static const String appGroupId = 'group.com.toanbb.vie_Lich';
@@ -113,6 +114,14 @@ class WidgetService {
         debugPrint('✅ [Widget 4x2] Đã gửi lệnh cập nhật');
       } catch (e, st) {
         debugPrint('❌ [Widget 4x2] LỖI: $e\n$st');
+      }
+
+      try {
+        await WallpaperService.syncWallpaperData(
+          danhSachSuKien: danhSachSuKien,
+        );
+      } catch (e) {
+        debugPrint('⚠️ [Wallpaper] Lỗi đồng bộ dữ liệu Live Wallpaper: $e');
       }
       
     } else if (Platform.isIOS) {

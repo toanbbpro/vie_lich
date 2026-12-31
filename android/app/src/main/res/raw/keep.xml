@@ -1,3 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@xml/widget_info,@layout/widget_layout" />
+    tools:keep="@xml/widget_info,@xml/widget_info_4x2,@xml/calendar_wallpaper,@layout/widget_layout,@layout/widget_layout_4x2,@string/wallpaper_label,@string/wallpaper_description" />

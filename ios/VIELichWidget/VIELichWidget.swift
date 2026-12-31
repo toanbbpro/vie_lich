@@ -117,14 +117,86 @@ struct VIELichWidgetEntryView : View {
 
     var body: some View {
         if let data = entry.data {
-            if family == .systemSmall {
+            if #available(iOSApplicationExtension 16.0, *) {
+                switch family {
+                case .systemSmall:
+                    smallView(data: data)
+                case .accessoryCircular:
+                    accessoryCircularView(data: data)
+                case .accessoryRectangular:
+                    accessoryRectangularView(data: data)
+                case .accessoryInline:
+                    accessoryInlineView(data: data)
+                default:
+                    mediumView(data: data)
+                }
+            } else if family == .systemSmall {
                 smallView(data: data)
             } else {
                 mediumView(data: data)
             }
         } else {
-            Text("Đang tải...").padding()
+            if #available(iOSApplicationExtension 16.0, *),
+               family == .accessoryCircular || family == .accessoryRectangular || family == .accessoryInline {
+                Text("VIE Lịch")
+                    .font(.caption)
+                    .modifier(LockScreenBackgroundModifier())
+            } else {
+                Text("Đang tải...").padding()
+            }
         }
+    }
+
+    // --- LOCK SCREEN (iOS 16+) ---
+    @available(iOSApplicationExtension 16.0, *)
+    func accessoryCircularView(data: WidgetData) -> some View {
+        ZStack {
+            AccessoryWidgetBackground()
+            VStack(spacing: 0) {
+                Text("\(data.ngayDuong)")
+                    .font(.system(size: 22, weight: .bold))
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
+                Text("\(data.ngayAm)/\(data.thangAm)")
+                    .font(.system(size: 10, weight: .medium))
+                    .minimumScaleFactor(0.7)
+                    .lineLimit(1)
+            }
+            .padding(4)
+        }
+        .modifier(LockScreenBackgroundModifier())
+    }
+
+    @available(iOSApplicationExtension 16.0, *)
+    func accessoryRectangularView(data: WidgetData) -> some View {
+        let dayString = String(format: "%02d", data.ngayDuong)
+        let monthString = String(format: "%02d", data.thangDuong)
+        let footerText = data.tenSuKien.isEmpty ? "Âm lịch Việt Nam" : data.tenSuKien
+        return VStack(alignment: .leading, spacing: 1) {
+            Text("\(data.thu), \(dayString)/\(monthString)")
+                .font(.system(size: 12, weight: .semibold))
+                .lineLimit(1)
+            Text("\(data.ngayAm) Tháng \(data.thangAm) âm, \(data.canChiNam)")
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+            Text(footerText)
+                .font(.system(size: 11))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(LockScreenBackgroundModifier())
+    }
+
+    @available(iOSApplicationExtension 16.0, *)
+    func accessoryInlineView(data: WidgetData) -> some View {
+        let tail = (!data.tenSuKien.isEmpty && data.tenSuKien != "Không có sự kiện sắp tới")
+            ? data.tenSuKien
+            : data.thu
+        return Text("ÂL \(data.ngayAm)/\(data.thangAm), \(tail)")
+            .modifier(LockScreenBackgroundModifier())
     }
     
     // --- SIZE SMALL (2x2) ---
@@ -285,9 +357,28 @@ struct WidgetBackgroundModifier: ViewModifier {
     }
 }
 
+struct LockScreenBackgroundModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 17.0, *) {
+            content.containerBackground(for: .widget) {
+                Color.clear
+            }
+        } else {
+            content
+        }
+    }
+}
+
 // 4. Cấu hình (ĐÂY LÀ PHẦN BỊ THIẾU KHIẾN BẠN GẶP LỖI)
 struct VIELichWidget: Widget {
     let kind: String = "VIELichWidget"
+
+    private var families: [WidgetFamily] {
+        if #available(iOSApplicationExtension 16.0, *) {
+            return [.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline]
+        }
+        return [.systemSmall, .systemMedium]
+    }
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: Provider()) { entry in
@@ -295,6 +386,6 @@ struct VIELichWidget: Widget {
         }
         .configurationDisplayName("VIE Lịch")
         .description("Lịch âm dương và sự kiện sắp tới.")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .supportedFamilies(families)
     }
 }
