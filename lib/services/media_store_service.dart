@@ -42,4 +42,15 @@ class MediaStoreService {
       return false;
     }
   }
+
+  /// Phát nghe thử âm thanh thông báo mặc định của hệ thống Android.
+  static Future<bool> playSystemNotificationSound() async {
+    try {
+      final result =
+          await _channel.invokeMethod<bool>('playSystemNotificationSound');
+      return result ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
 }

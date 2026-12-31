@@ -3,6 +3,8 @@ package com.toanbb.vie_lich
 import android.app.WallpaperManager
 import android.content.ComponentName
 import android.content.Intent
+import android.media.Ringtone
+import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
@@ -14,11 +16,18 @@ import java.io.File
 class MainActivity : FlutterFragmentActivity() {
     private val CHANNEL = "com.toanbb.vie_lich/media_store"
     private val WALLPAPER_CHANNEL = "com.toanbb.vie_lich/wallpaper"
+    private var previewRingtone: Ringtone? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // 👇 Gọi TRƯỚC super.onCreate() theo khuyến nghị của Android
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+    }
+
+    override fun onDestroy() {
+        previewRingtone?.stop()
+        previewRingtone = null
+        super.onDestroy()
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -49,6 +58,17 @@ class MainActivity : FlutterFragmentActivity() {
                 "existsSound" -> {
                     val exists = MediaStoreHelper.existsInMediaStore(this)
                     result.success(exists)
+                }
+                "playSystemNotificationSound" -> {
+                    try {
+                        previewRingtone?.stop()
+                        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                        previewRingtone = RingtoneManager.getRingtone(applicationContext, uri)
+                        previewRingtone?.play()
+                        result.success(true)
+                    } catch (_: Exception) {
+                        result.success(false)
+                    }
                 }
                 "copyContentUri" -> {
                     val uriStr = call.argument<String>("uri")

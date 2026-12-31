@@ -1,4 +1,6 @@
+import 'dart:ffi' as ffi;
 import 'dart:io';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -124,5 +126,46 @@ class SoundSettings {
     await prefs.remove(_keyCustomUri);
     await prefs.remove(_keyCustomLocalPath);
     await prefs.remove(_keyCustomOriginalName);
+  }
+
+  /// Phát nghe thử âm thanh thông báo mặc định của hệ điều hành.
+  static Future<void> playSystemPreview() async {
+    try {
+      if (Platform.isAndroid) {
+        final ok = await MediaStoreService.playSystemNotificationSound();
+        if (!ok) {
+          await SystemSound.play(SystemSoundType.alert);
+        }
+        return;
+      }
+      if (Platform.isWindows) {
+        // MB_ICONASTERISK (0x00000040) phát đúng âm thanh thông báo mặc định của Windows.
+        final user32 = ffi.DynamicLibrary.open('user32.dll');
+        final messageBeep = user32.lookupFunction<
+            ffi.Int32 Function(ffi.Uint32), int Function(int)>('MessageBeep');
+        if (messageBeep(0x00000040) == 0) {
+          await SystemSound.play(SystemSoundType.alert);
+        }
+        return;
+      }
+      if (Platform.isLinux) {
+        final res = await Process.run(
+          'canberra-gtk-play',
+          ['-i', 'message-new-instant'],
+        ).catchError((_) => ProcessResult(0, 1, '', ''));
+        if (res.exitCode != 0) {
+          await Process.run(
+            'paplay',
+            ['/usr/share/sounds/freedesktop/stereo/message.oga'],
+          ).catchError((_) => ProcessResult(0, 1, '', ''));
+        }
+        return;
+      }
+      await SystemSound.play(SystemSoundType.alert);
+    } catch (_) {
+      try {
+        await SystemSound.play(SystemSoundType.alert);
+      } catch (_) {}
+    }
   }
 }
